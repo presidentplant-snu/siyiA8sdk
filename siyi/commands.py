@@ -7,17 +7,15 @@ class FirmwareVersion:
 
     camera: str
     gimbal: str
-    zoom: str
 
     @staticmethod
     def from_bytes(data: bytes | None) -> FirmwareVersion:
         """Parse firmware version from response data."""
-        if data is None or len(data) < 12:
-            return FirmwareVersion("0.0.0", "0.0.0", "0.0.0")
+        if data is None or len(data) < 8:
+            return FirmwareVersion("0.0.0", "0.0.0")
         
         camera_ver = struct.unpack('<I', data[0:4])[0]
         gimbal_ver = struct.unpack('<I', data[4:8])[0]
-        zoom_ver = struct.unpack('<I', data[8:12])[0]
         
         # Format: 0x6E030203 -> v3.2.3 (ignore highest byte)
         def format_ver(v: int) -> str:
@@ -25,23 +23,22 @@ class FirmwareVersion:
         
         return FirmwareVersion(
             format_ver(camera_ver),
-            format_ver(gimbal_ver),
-            format_ver(zoom_ver)
+            format_ver(gimbal_ver)
         )
 
 @dataclass
 class HardwareID:
     """0x02 Hardware ID information."""
-    product_id: int
+    product_id: str
     product_name: str
-    hw_id: str
+    hw_id: bytes
     
     PRODUCT_IDS = {
-        0x6B: "ZR10",
-        0x73: "A8 Mini",
-        0x75: "A2 Mini",
-        0x78: "ZR30",
-        0x7A: "Quad-Spectrum"
+        "6B": "ZR10",
+        "73": "A8 Mini",
+        "75": "A2 Mini",
+        "78": "ZR30",
+        "7A": "Quad-Spectrum"
     }
     
     @staticmethod
@@ -49,10 +46,11 @@ class HardwareID:
         """Parse hardware ID from response data."""
         if data is None or len(data) < 12:
             raise ValueError("Invalid hardware ID data")
-        
-        product_id = data[0]
-        product_name = HardwareID.PRODUCT_IDS.get(product_id, f"Unknown (0x{product_id:02X})")
-        hw_id = data.decode('ascii', errors='ignore').strip('\x00')
+
+        product_id =  data[0:2].decode('ascii')
+
+        product_name = HardwareID.PRODUCT_IDS.get(str(product_id), f"Unknown ({product_id})")
+        hw_id = bytes(data[2:12])
         
         return HardwareID(product_id, product_name, hw_id)
 
@@ -82,6 +80,17 @@ class AttitudeData:
         
         return AttitudeData(yaw, pitch, roll, yaw_vel, pitch_vel, roll_vel)
 
+    @staticmethod
+    def from_bytes_ack(data: bytes | None ) -> AttitudeData:
+        """Parse attitude data from response."""
+        if data is None or len(data) < 6:
+            raise ValueError("Invalid attitude ack")
+        
+        yaw = struct.unpack('<h', data[0:2])[0] / 10.0
+        pitch = struct.unpack('<h', data[2:4])[0] / 10.0
+        roll = struct.unpack('<h', data[4:6])[0] / 10.0
+        
+        return AttitudeData(yaw, pitch, roll, float('nan'), float('nan'), float('nan'))
 
 @dataclass
 class CameraStatus:
@@ -91,12 +100,11 @@ class CameraStatus:
     gimbal_mode: int  # 0=lock, 1=follow, 2=fpv
     mounting_direction: int  # 0=reserved, 1=normal, 2=inverted
     video_output: int  # 0=HDMI on/CVBS off, 1=HDMI off/CVBS on
-    zoom_linkage: bool
     
     @staticmethod
     def from_bytes(data: bytes | None) -> CameraStatus:
         """Parse camera status from response."""
-        if data is None or len(data) < 8:
+        if data is None or len(data) < 7:
             raise ValueError("Invalid status data")
         
         return CameraStatus(
@@ -105,7 +113,6 @@ class CameraStatus:
             gimbal_mode=data[4],
             mounting_direction=data[5],
             video_output=data[6],
-            zoom_linkage=bool(data[7])
         )
 
 
@@ -122,7 +129,7 @@ class EncodingParams:
     @staticmethod
     def from_bytes(data: bytes | None) -> 'EncodingParams':
         """Parse encoding parameters from response."""
-        if data is None or len(data) < 11:
+        if data is None or len(data) < 9:
             raise ValueError("Invalid encoding data")
         
         return EncodingParams(

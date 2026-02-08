@@ -112,7 +112,7 @@ class SIYICamera:
         """
         data = encode_set_attitude(yaw, pitch)
         response = self._conn.send_command(0x0E, data)
-        return AttitudeData.from_bytes(response)
+        return AttitudeData.from_bytes_ack(response)
     
     def set_mode(self, mode: GimbalMode):
         """

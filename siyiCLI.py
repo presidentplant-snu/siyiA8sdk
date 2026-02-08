@@ -48,6 +48,7 @@ def connect(
             save_config({"ip": ip, "timeout": timeout})
             console.print(f"[green]✓ Connected![/green]")
             console.print(f"[cyan]Camera:[/cyan] {fw.camera}")
+            console.print(f"[cyan]Gimbal:[/cyan] {fw.gimbal}")
             console.print(f"\n[yellow]IP saved. All commands will use {ip}[/yellow]")
     except Exception as e:
         console.print(f"[bold red]✗ Failed:[/bold red] {e}")
@@ -74,7 +75,6 @@ def info():
             table.add_column("Version", style="green")
             table.add_row("Camera", fw.camera)
             table.add_row("Gimbal", fw.gimbal)
-            table.add_row("Zoom", fw.zoom)
             console.print(table)
             
             console.print("\n[bold cyan]Hardware[/bold cyan]")
@@ -82,8 +82,8 @@ def info():
             table2 = Table()
             table2.add_column("Property", style="cyan")
             table2.add_column("Value", style="green")
-            table2.add_row("Product", hw.product_name)
-            table2.add_row("ID", f"0x{hw.product_id:02X}")
+            table2.add_row("Product ID", f"{hw.product_id} ({hw.product_name})")
+            table2.add_row("ID", f"0x{hw.hw_id.hex()}" )
             console.print(table2)
             
             console.print("\n[bold cyan]Status[/bold cyan]")
@@ -108,7 +108,6 @@ def firmware():
             fw = camera.get_firmware_version()
             console.print(f"[cyan]Camera:[/cyan] {fw.camera}")
             console.print(f"[cyan]Gimbal:[/cyan] {fw.gimbal}")
-            console.print(f"[cyan]Zoom:[/cyan]   {fw.zoom}")
     except Exception as e:
         console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(1)
@@ -126,7 +125,6 @@ def status():
             table.add_row("HDR", "Yes" if s.hdr_enabled else "No")
             table.add_row("Recording", ["No", "Yes", "No SD", "Loss"][s.recording])
             table.add_row("Mode", ["Lock", "Follow", "FPV"][s.gimbal_mode])
-            table.add_row("Zoom Link", "Yes" if s.zoom_linkage else "No")
             console.print(table)
     except Exception as e:
         console.print(f"[bold red]Error:[/bold red] {e}")
@@ -185,17 +183,14 @@ def center(position: str = typer.Argument("center", help="center, down, center-y
 
 @app.command()
 def attitude(
-    yaw: Optional[float] = typer.Option(None, "--yaw", "-y", help="Yaw angle (-135 to 135)"),
-    pitch: Optional[float] = typer.Option(None, "--pitch", "-p", help="Pitch angle (-90 to 25)")
+    yaw: Optional[float] = typer.Option(None, "--yaw", "-y", help="Yaw angle"),
+    pitch: Optional[float] = typer.Option(None, "--pitch", "-p", help="Pitch angle")
 ):
     """Get or set gimbal attitude."""
     camera = get_camera()
     try:
         with camera:
             if yaw is not None and pitch is not None:
-                if not (-135 <= yaw <= 135) or not (-90 <= pitch <= 25):
-                    console.print("[bold red]Error:[/bold red] Out of range")
-                    raise typer.Exit(1)
                 att = camera.set_attitude(yaw, pitch)
                 console.print(f"[green]✓[/green] Set: yaw={yaw}°, pitch={pitch}°")
             else:
@@ -275,7 +270,7 @@ def network(
     set_mask: Optional[str] = typer.Option(None, "--set-mask"),
     set_gateway: Optional[str] = typer.Option(None, "--set-gateway")
 ):
-    """Get or set network configuration."""
+    """Get or set network configuration. (DOES NOT WORK)"""
     camera = get_camera()
     try:
         with camera:

@@ -53,7 +53,7 @@ class UDPConnection:
     def is_connected(self) -> bool:
         return self._connected
 
-    def send_command(self, cmd_id: int, data: bytes=bytes([0x00]), need_ack: bool= True,
+    def send_command(self, cmd_id: int, data: bytes | None = None, need_ack: bool= True,
                      retries: int = MAX_RETRIES) -> Optional[bytes]:
         """
         Send command and receive response
@@ -89,7 +89,9 @@ class UDPConnection:
                 response_data, _ = self._socket.recvfrom(self.RX_BUFFER_SIZE)
 
                 resp_cmd_id, _, resp_data, ctrl = self._protocol.decode_frame(response_data)
-                if ctrl == 1 and resp_cmd_id == cmd_id:
+
+                # ACK Flag is 2nd bit of ctrl
+                if ctrl == 2 and resp_cmd_id == cmd_id:
                     return resp_data
 
             except socket.timeout:

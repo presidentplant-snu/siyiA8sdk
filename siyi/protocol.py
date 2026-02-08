@@ -53,7 +53,7 @@ class SIYIProtocol:
 
         return crc 
 
-    def encode_frame(self, cmd_id: int, data: bytes=bytes([0x00]), need_ack: bool = True) -> bytes:
+    def encode_frame(self, cmd_id: int, data: bytes | None = None, need_ack: bool = True) -> bytes:
         """
         Encode a command frame.
         
@@ -67,11 +67,14 @@ class SIYIProtocol:
         """
         if cmd_id not in range(0,256):
             raise ValueError("cmd_id must be a single byte")
+        
+        if data is None:
+            data_len = 0
+        else: 
+            data_len = len(data)
 
-        data_len = len(data)
 
-
-        ctrl = 0 if need_ack else 1 
+        ctrl = 1 if need_ack else 0 
         
         """
         Packet Structure (Little Endian)
@@ -87,7 +90,9 @@ class SIYIProtocol:
         frame.extend(struct.pack('<H', data_len))
         frame.extend(struct.pack('<H', self.seq))
         frame.append(cmd_id)
-        frame.extend(data)
+
+        if data is not None:
+            frame.extend(data)
 
         crc = SIYIProtocol.calculate_crc16(bytes(frame))
         frame.extend(struct.pack('<H', crc))
@@ -128,7 +133,7 @@ class SIYIProtocol:
             raise ConnectionError
         
 
-        data = struct.unpack('<H', frame[8:8+data_len])[0]
+        data = frame[8:8+data_len]
         received_crc = struct.unpack('<H', frame[-2:])[0]
 
         calculated_crc = SIYIProtocol.calculate_crc16(frame[:-2])
