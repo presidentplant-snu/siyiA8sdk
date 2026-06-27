@@ -318,5 +318,14 @@ def reboot(
         console.print(f"[bold red]Error:[/bold red] {e}")
         raise typer.Exit(1)
 
+@app.command()
+def zoom(
+        zoom: float = typer.Argument("zoom") 
+): 
+    "zoom."
+    camera = get_camera()
+    with camera: 
+        camera.zoom(zoom)
+
 if __name__ == "__main__":
     app()

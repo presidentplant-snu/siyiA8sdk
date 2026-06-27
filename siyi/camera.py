@@ -12,7 +12,8 @@ from .commands import (
 )
 from .enums import GimbalMode, CenterPosition, FunctionType, StreamType, VideoEncType
 #from .exceptions import CommandError
-
+import math
+import struct
 
 class SIYICamera:
     """High-level interface for SIYI A8 Mini camera."""
@@ -186,6 +187,15 @@ class SIYICamera:
         data = b'\x00\x01'  # Camera reboot=0, Gimbal reset=1
         self._conn.send_command(0x80, data)
     
+    def zoom(self,zoom: float):
+        """Zoom (0x0F)."""
+        zoom = zoom * 10
+        zoom = math.floor(zoom)
+        tenth = int(zoom / 10)
+        ones = int(zoom % 10)
+        data = struct.pack('<B', tenth)
+        data += struct.pack('<B', ones)
+        self._conn.send_command(0x0F, data)
     # ==================== Context Manager ====================
     
     def __enter__(self):

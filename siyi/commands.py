@@ -9,7 +9,7 @@ class FirmwareVersion:
     gimbal: str
 
     @staticmethod
-    def from_bytes(data: bytes | None) -> FirmwareVersion:
+    def from_bytes(data: bytes | None):
         """Parse firmware version from response data."""
         if data is None or len(data) < 8:
             return FirmwareVersion("0.0.0", "0.0.0")
@@ -42,7 +42,7 @@ class HardwareID:
     }
     
     @staticmethod
-    def from_bytes(data: bytes | None) -> HardwareID:
+    def from_bytes(data: bytes | None) -> 'HardwareID':
         """Parse hardware ID from response data."""
         if data is None or len(data) < 12:
             raise ValueError("Invalid hardware ID data")
@@ -66,7 +66,7 @@ class AttitudeData:
     roll_velocity: float
     
     @staticmethod
-    def from_bytes(data: bytes | None ) -> AttitudeData:
+    def from_bytes(data: bytes | None ) -> 'AttitudeData':
         """Parse attitude data from response."""
         if data is None or len(data) < 12:
             raise ValueError("Invalid attitude data")
@@ -81,7 +81,7 @@ class AttitudeData:
         return AttitudeData(yaw, pitch, roll, yaw_vel, pitch_vel, roll_vel)
 
     @staticmethod
-    def from_bytes_ack(data: bytes | None ) -> AttitudeData:
+    def from_bytes_ack(data: bytes | None ) -> 'AttitudeData':
         """Parse attitude data from response."""
         if data is None or len(data) < 6:
             raise ValueError("Invalid attitude ack")
@@ -102,7 +102,7 @@ class CameraStatus:
     video_output: int  # 0=HDMI on/CVBS off, 1=HDMI off/CVBS on
     
     @staticmethod
-    def from_bytes(data: bytes | None) -> CameraStatus:
+    def from_bytes(data: bytes | None) -> 'CameraStatus':
         """Parse camera status from response."""
         if data is None or len(data) < 7:
             raise ValueError("Invalid status data")
